@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>밸런스 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* 페이지 컨테이너 */
+        .page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .page.active {
+            opacity: 1;
+            z-index: 10;
+        }
+
+        /* 랜딩페이지 */
+        #landingPage {
+            background-image: url('https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034136/Create_game_title_using_team_leaders_from_VS_webto-1775033403912_diien2.png');
+        }
+
+        /* 게임 페이지 */
+        #gamePage {
+            background-image: url('https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034068/%EC%B2%AB%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_vuyyqc.png');
+        }
+
+        /* START 버튼 영역 (이미지 위 클릭 가능한 영역) */
+        .start-btn-area {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 20px;
+        }
+
+        .start-btn-area:hover {
+            filter: brightness(1.15) drop-shadow(0 0 20px rgba(255, 255, 255, 0.4));
+        }
+
+        .start-btn-area:active {
+            filter: brightness(0.9);
+        }
+
+        /* 진행률 표시 */
+        .progress-container {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 20;
+        }
+
+        /* 게임 페이지 선택 영역 */
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+        }
+
+        .choice-area {
+            flex: 1;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .choice-area:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .choice-area:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .choice-area.left {
+            border-right: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* A, B 텍스트 라벨 */
+        .choice-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            letter-spacing: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .choice-area:hover .choice-label {
+            opacity: 1;
+        }
+
+        /* 결과 페이지 */
+        #resultPage {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .result-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .result-content {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 60px 40px;
+            border-radius: 30px;
+            max-width: 600px;
+            animation: popIn 0.5s ease-out;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .result-content h1 {
+            font-size: 48px;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .reset-btn {
+            padding: 20px 60px;
+            font-size: 22px;
+            font-weight: bold;
+            border: 3px solid #667eea;
+            border-radius: 30px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: all 0.3s;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        .reset-btn:active {
+            transform: translateY(-1px);
+        }
+
+        /* 반응형 */
+        @media (max-width: 768px) {
+            .progress-container {
+                font-size: 16px;
+                padding: 12px 24px;
+            }
+
+            .result-content {
+                padding: 40px 30px;
+                max-width: 90%;
+            }
+
+            .result-content h1 {
+                font-size: 36px;
+            }
+
+            .choice-label {
+                font-size: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 랜딩페이지 -->
+    <div class="page active" id="landingPage">
+        <div class="start-btn-area" id="startBtnArea" onclick="startGame()"></div>
+    </div>
+
+    <!-- 게임페이지 -->
+    <div class="page" id="gamePage">
+        <div class="progress-container">
+            <span id="progress">1 / 5</span>
+        </div>
+        <div class="game-overlay">
+            <div class="choice-area left" id="areaA" onclick="chooseA()">
+                <div class="choice-label">A</div>
+            </div>
+            <div class="choice-area right" id="areaB" onclick="chooseB()">
+                <div class="choice-label">B</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 결과페이지 -->
+    <div class="page" id="resultPage">
+        <div class="result-overlay">
+            <div class="result-content">
+                <h1>🎉 게임 완료!</h1>
+                <button class="reset-btn" onclick="resetGame()">다시 하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { image: 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034068/%EC%B2%AB%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_vuyyqc.png' },
+            { image: 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034068/%EB%91%90%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_yanqqv.png' },
+            { image: 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034068/%EC%84%B8%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_h6p5uw.png' },
+            { image: 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034068/%EB%84%A4_%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_pawtgv.png' },
+            { image: 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034069/%EB%8B%A4%EC%84%AF%EB%B2%88%EC%A7%B8_%EB%AC%B8%EC%A0%9C_gtql8a.png' }
+        ];
+
+        let currentQuestion = 0;
+        let answers = [];
+
+        function initStartButton() {
+            const startBtnArea = document.getElementById('startBtnArea');
+            
+            const img = new Image();
+            img.onload = function() {
+                const aspect = this.width / this.height;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                
+                let imgWidth, imgHeight;
+                if (vw / vh > aspect) {
+                    imgHeight = vh;
+                    imgWidth = vh * aspect;
+                } else {
+                    imgWidth = vw;
+                    imgHeight = vw / aspect;
+                }
+                
+                const offsetX = (vw - imgWidth) / 2;
+                const offsetY = (vh - imgHeight) / 2;
+                
+                // 버튼 범위 확대 (v3)
+                const btnWidth = imgWidth * 0.35;
+                const btnHeight = imgHeight * 0.12;
+                const btnX = offsetX + (imgWidth - btnWidth) / 2;
+                const btnY = offsetY + imgHeight * 0.80;
+                
+                startBtnArea.style.width = btnWidth + 'px';
+                startBtnArea.style.height = btnHeight + 'px';
+                startBtnArea.style.left = btnX + 'px';
+                startBtnArea.style.top = btnY + 'px';
+            };
+            img.src = 'https://res.cloudinary.com/dpvcmcpc2/image/upload/v1775034136/Create_game_title_using_team_leaders_from_VS_webto-1775033403912_diien2.png';
+        }
+
+        function startGame() {
+            document.getElementById('landingPage').classList.remove('active');
+            document.getElementById('gamePage').classList.add('active');
+            currentQuestion = 0;
+            answers = [];
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            const gamePage = document.getElementById('gamePage');
+            gamePage.style.backgroundImage = `url('${question.image}')`;
+            document.getElementById('progress').textContent = `${currentQuestion + 1} / ${questions.length}`;
+        }
+
+        function chooseA() {
+            const areaA = document.getElementById('areaA');
+            areaA.style.background = 'rgba(255, 107, 157, 0.3)';
+            setTimeout(() => {
+                areaA.style.background = '';
+                answers.push('A');
+                nextQuestion();
+            }, 300);
+        }
+
+        function chooseB() {
+            const areaB = document.getElementById('areaB');
+            areaB.style.background = 'rgba(0, 212, 255, 0.3)';
+            setTimeout(() => {
+                areaB.style.background = '';
+                answers.push('B');
+                nextQuestion();
+            }, 300);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('gamePage').classList.remove('active');
+            document.getElementById('resultPage').classList.add('active');
+        }
+
+        function resetGame() {
+            document.getElementById('resultPage').classList.remove('active');
+            document.getElementById('landingPage').classList.add('active');
+            currentQuestion = 0;
+            answers = [];
+        }
+
+        window.addEventListener('load', initStartButton);
+        window.addEventListener('resize', initStartButton);
+    </script>
+</body>
+</html>
